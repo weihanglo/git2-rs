@@ -195,6 +195,9 @@
   <!-- -->
   [#1325](https://github.com/rust-lang/git2-rs/pull/1325)
   [#1328](https://github.com/rust-lang/git2-rs/pull/1328)
+- HTTPS on Apple targets now uses OpenSSL instead of Secure Transport,
+  and asks Apple SecTrust about certificates OpenSSL does not trust.
+  This enables TLS 1.3 there.
 
 ## 0.18.8+1.9.7 - 2026-08-21
 [0.18.7...0.18.8](https://github.com/rust-lang/git2-rs/compare/libgit2-sys-0.18.7+1.9.6...libgit2-sys-0.18.8+1.9.7)
