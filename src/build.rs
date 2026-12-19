@@ -245,7 +245,7 @@ impl<'cb> RepoBuilder<'cb> {
 
         if let Some(ref mut callback) = self.remote_create {
             opts.remote_cb = Some(remote_create_cb);
-            opts.remote_cb_payload = callback as *mut _ as *mut _;
+            opts.payload = callback as *mut _ as *mut _;
         }
 
         let url = CString::new(url)?;
@@ -589,13 +589,12 @@ impl<'cb> CheckoutBuilder<'cb> {
         }
         if self.progress.is_some() {
             opts.progress_cb = Some(progress_cb);
-            opts.progress_payload = self as *mut _ as *mut _;
         }
         if self.notify.is_some() {
             opts.notify_cb = Some(notify_cb);
-            opts.notify_payload = self as *mut _ as *mut _;
             opts.notify_flags = self.notify_flags.bits() as c_uint;
         }
+        opts.payload = self as *mut _ as *mut _;
         opts.checkout_strategy = self.checkout_opts as c_uint;
     }
 }
@@ -605,20 +604,22 @@ extern "C" fn progress_cb(
     completed: size_t,
     total: size_t,
     data: *mut c_void,
-) {
+) -> c_int {
     panic::wrap(|| {
         let payload = unsafe { &mut *(data as *mut CheckoutBuilder<'_>) };
         let callback = match payload.progress {
             Some(ref mut c) => c,
-            None => return,
+            None => return 0,
         };
         let path = if path.is_null() {
             None
         } else {
             Some(util::bytes2path(unsafe { CStr::from_ptr(path) }.to_bytes()))
         };
-        callback(path, completed as usize, total as usize)
-    });
+        callback(path, completed as usize, total as usize);
+        0
+    })
+    .unwrap_or(-1)
 }
 
 extern "C" fn notify_cb(
@@ -779,6 +780,24 @@ mod tests {
     }
 
     #[test]
+    fn remote_create_callback() {
+        let td = TempDir::new().unwrap();
+        let bare = td.path().join("bare");
+        Repository::init_bare(&bare).unwrap();
+
+        let mut names = Vec::new();
+        let mut builder = RepoBuilder::new();
+        builder.remote_create(|repo, name, url| {
+            names.push(name.to_owned());
+            repo.remote(name, url)
+        });
+        t!(builder.clone(&crate::test::path2url(&bare), &td.path().join("foo")));
+        drop(builder);
+
+        assert_eq!(names, ["origin"]);
+    }
+
+    #[test]
     fn smoke_tree_create_updated() {
         let (_tempdir, repo) = crate::test::repo_init();
         let (_, tree_id) = crate::test::commit(&repo);
@@ -845,6 +864,33 @@ mod tests {
         });
         repo.checkout_index(Some(&mut index), Some(&mut checkout_opts))
             .unwrap();
+    }
+
+    #[test]
+    fn progress_callback() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let cd = TempDir::new().unwrap();
+
+        let mut calls = Vec::new();
+        let mut opts = CheckoutBuilder::new();
+        opts.target_dir(cd.path())
+            .force()
+            .progress(|path, completed, total| {
+                calls.push((path.map(Path::to_path_buf), completed, total));
+            });
+        t!(repo.checkout_head(Some(&mut opts)));
+        drop(opts);
+
+        assert_eq!(
+            calls,
+            vec![
+                (Some("foo".into()), 0, 0),
+                (Some("foo".into()), 0, 0),
+                (None, 0, 1),
+                (Some("foo".into()), 1, 1),
+            ]
+        );
     }
 
     #[test]
