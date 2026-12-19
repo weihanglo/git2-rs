@@ -245,7 +245,7 @@ impl<'cb> RepoBuilder<'cb> {
 
         if let Some(ref mut callback) = self.remote_create {
             opts.remote_cb = Some(remote_create_cb);
-            opts.remote_cb_payload = callback as *mut _ as *mut _;
+            opts.payload = callback as *mut _ as *mut _;
         }
 
         let url = CString::new(url)?;
@@ -589,13 +589,12 @@ impl<'cb> CheckoutBuilder<'cb> {
         }
         if self.progress.is_some() {
             opts.progress_cb = Some(progress_cb);
-            opts.progress_payload = self as *mut _ as *mut _;
         }
         if self.notify.is_some() {
             opts.notify_cb = Some(notify_cb);
-            opts.notify_payload = self as *mut _ as *mut _;
             opts.notify_flags = self.notify_flags.bits() as c_uint;
         }
+        opts.payload = self as *mut _ as *mut _;
         opts.checkout_strategy = self.checkout_opts as c_uint;
     }
 }
