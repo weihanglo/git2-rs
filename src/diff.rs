@@ -1527,13 +1527,13 @@ mod tests {
     #[test]
     fn diff_index_to_workdir_with_stale_index_stat() {
         let (_td, repo) = crate::test::repo_init();
-        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+        let (_staged, current) = crate::test::stage_with_stale_stat(&repo, "foo");
 
         t!(repo.diff_index_to_workdir(None, None));
 
         let index = t!(crate::Index::open(&repo.path().join("index")));
         let entry = index.get_path(Path::new("foo"), 0).unwrap();
-        assert_eq!(entry.mtime.seconds(), staged);
+        assert_eq!(entry.mtime.seconds(), current);
     }
 
     #[test]
