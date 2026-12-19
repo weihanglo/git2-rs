@@ -23,6 +23,7 @@
   - `git_index_new_ext`
   - `git_index_open_ext`
   - `git_index_options_init`
+  - `git_index_update_t` and its `GIT_INDEX_UPDATE_*` constants
   - `git_object_id_from_buffer`
   - `git_object_id_from_file`
   - `git_object_id_options`
@@ -39,6 +40,17 @@
   - `git_refdb_t` and its `GIT_REFDB_*` constants
   - `git_repository_init_options::refdb_type`
   - `git_repository_new_ext`
+  - `git_status`
+  - `git_status_cb`
+  - `git_status_entrycount`
+  - `GIT_STATUS_EXCLUDE_UNTRACKED`
+  - `GIT_STATUS_FIND_COPIES`
+  - `git_status_free`
+  - `GIT_STATUS_INDEX_COPIED`
+  - `git_status_renames_t` and its `GIT_STATUS_RENAMES_*` constants
+  - `git_status_workdir`
+  - `GIT_STATUS_WORKDIR_*` constants, the new names of `GIT_STATUS_WT_*`
+  - `git_status_workdir_foreach`
   <!-- -->
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - Added bindings for these libgit2 APIs, deprecating the ones they replace.
@@ -93,7 +105,7 @@
 
 ### Changed
 
-- ❗ Updated to libgit2 2.0.0-rc.1.
+- ❗ Updated to libgit2 2.0.0.
   A system libgit2 must now be `>=2.0.0, <2.1.0`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ SHA-256 support is no longer experimental.
@@ -111,6 +123,16 @@
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ `git_refdb_backend` has a new `init` callback after `version`.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
+- ❗ Changed these bindings to match libgit2 2.0.0:
+  - `git_checkout_options` moves its per-callback payloads to the end, followed by `payload`
+  - `git_checkout_progress_cb` returns `c_int`
+  - `git_clone_options` moves its per-callback payloads to the end, followed by `payload`
+  - `git_diff_options` has an `update_index` field
+  - `git_indexer_options` moves `progress_cb_payload` to the end, followed by `payload`
+  - `git_stash_apply_options` has a `payload` field
+  - `git_status_list` is an alias of `git_status`
+  - `git_status_opt_t` is renamed to `git_status_option_t`
+  - `git_status_options` has `update_index` and `renames` fields, and moves `rename_threshold` before `pathspec`
 - The vendored build now compiles libgit2's bundled reftable library.
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - ❗ Removed deprecated bindings:
@@ -137,6 +159,22 @@
   - `git_oid_fromstrn`, replaced by `git_oid_from_prefix`
   - `git_oid_fromstrp`, replaced by `git_oid_from_string`
   - `GIT_REPOSITORY_INIT_NO_DOTGIT_DIR`, which has no replacement
+  - `GIT_STATUS_OPT_DISABLE_PATHSPEC_MATCH`, replaced by `GIT_STATUS_DISABLE_PATHSPEC_MATCH`
+  - `GIT_STATUS_OPT_EXCLUDE_SUBMODULES`, replaced by `GIT_STATUS_EXCLUDE_SUBMODULES`
+  - `GIT_STATUS_OPT_INCLUDE_IGNORED`, replaced by `GIT_STATUS_INCLUDE_IGNORED`
+  - `GIT_STATUS_OPT_INCLUDE_UNMODIFIED`, replaced by `GIT_STATUS_INCLUDE_UNMODIFIED`
+  - `GIT_STATUS_OPT_INCLUDE_UNREADABLE`, replaced by `GIT_STATUS_INCLUDE_UNREADABLE`
+  - `GIT_STATUS_OPT_INCLUDE_UNREADABLE_AS_UNTRACKED`, replaced by `GIT_STATUS_INCLUDE_UNREADABLE_AS_UNTRACKED`
+  - `GIT_STATUS_OPT_INCLUDE_UNTRACKED`, replaced by `GIT_STATUS_INCLUDE_UNTRACKED`
+  - `GIT_STATUS_OPT_NO_REFRESH`, replaced by `GIT_STATUS_NO_RELOAD_INDEX`
+  - `GIT_STATUS_OPT_RECURSE_IGNORED_DIRS`, replaced by `GIT_STATUS_RECURSE_IGNORED_DIRS`
+  - `GIT_STATUS_OPT_RECURSE_UNTRACKED_DIRS`, replaced by `GIT_STATUS_RECURSE_UNTRACKED_DIRS`
+  - `GIT_STATUS_OPT_RENAMES_FROM_REWRITES`, replaced by `GIT_STATUS_RENAMES_FROM_REWRITES`
+  - `GIT_STATUS_OPT_RENAMES_HEAD_TO_INDEX`, replaced by `GIT_STATUS_RENAMES_HEAD_TO_INDEX`
+  - `GIT_STATUS_OPT_RENAMES_INDEX_TO_WORKDIR`, replaced by `GIT_STATUS_RENAMES_INDEX_TO_WORKDIR`
+  - `GIT_STATUS_OPT_SORT_CASE_INSENSITIVELY`, replaced by `GIT_STATUS_SORT_CASE_INSENSITIVELY`
+  - `GIT_STATUS_OPT_SORT_CASE_SENSITIVELY`, replaced by `GIT_STATUS_SORT_CASE_SENSITIVELY`
+  - `GIT_STATUS_OPT_UPDATE_INDEX`, replaced by `git_status_options::update_index`
   <!-- -->
   [#1363](https://github.com/rust-lang/git2-rs/pull/1363)
 - Declared the minimum supported Rust version as 1.87.

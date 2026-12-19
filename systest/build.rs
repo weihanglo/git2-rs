@@ -70,6 +70,10 @@ fn main() {
             || t == "git_cred"
     });
 
-    cfg.skip_type(|t| t == "__enum_ty");
+    cfg.skip_type(|t| {
+        t == "__enum_ty"
+            // An alias of the opaque `git_status`, which ctest cannot size.
+            || t == "git_status_list"
+    });
     cfg.generate("../libgit2-sys/lib.rs", "all.rs");
 }
