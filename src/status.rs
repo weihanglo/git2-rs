@@ -406,6 +406,32 @@ mod tests {
     }
 
     #[test]
+    fn statuses_with_stale_index_stat() {
+        let (_td, repo) = crate::test::repo_init();
+        let (staged, _current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        t!(repo.statuses(None));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), staged);
+    }
+
+    #[test]
+    fn statuses_update_index() {
+        let (_td, repo) = crate::test::repo_init();
+        let (_staged, current) = crate::test::stage_with_stale_stat(&repo, "foo");
+
+        let mut opts = StatusOptions::new();
+        opts.update_index(true);
+        t!(repo.statuses(Some(&mut opts)));
+
+        let index = t!(crate::Index::open(&repo.path().join("index")));
+        let entry = index.get_path(Path::new("foo"), 0).unwrap();
+        assert_eq!(entry.mtime.seconds(), current);
+    }
+
+    #[test]
     fn gitignore() {
         let (td, repo) = crate::test::repo_init();
         t!(t!(File::create(td.path().join(".gitignore"))).write_all(b"foo\n"));

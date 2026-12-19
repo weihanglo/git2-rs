@@ -779,6 +779,24 @@ mod tests {
     }
 
     #[test]
+    fn remote_create_callback() {
+        let td = TempDir::new().unwrap();
+        let bare = td.path().join("bare");
+        Repository::init_bare(&bare).unwrap();
+
+        let mut names = Vec::new();
+        let mut builder = RepoBuilder::new();
+        builder.remote_create(|repo, name, url| {
+            names.push(name.to_owned());
+            repo.remote(name, url)
+        });
+        t!(builder.clone(&crate::test::path2url(&bare), &td.path().join("foo")));
+        drop(builder);
+
+        assert_eq!(names, ["origin"]);
+    }
+
+    #[test]
     fn smoke_tree_create_updated() {
         let (_tempdir, repo) = crate::test::repo_init();
         let (_, tree_id) = crate::test::commit(&repo);
@@ -845,6 +863,25 @@ mod tests {
         });
         repo.checkout_index(Some(&mut index), Some(&mut checkout_opts))
             .unwrap();
+    }
+
+    #[test]
+    fn progress_callback() {
+        let (_td, repo) = crate::test::repo_init();
+        crate::test::commit(&repo);
+        let cd = TempDir::new().unwrap();
+
+        let mut calls = Vec::new();
+        let mut opts = CheckoutBuilder::new();
+        opts.target_dir(cd.path())
+            .force()
+            .progress(|path, completed, total| {
+                calls.push((path.map(Path::to_path_buf), completed, total));
+            });
+        t!(repo.checkout_head(Some(&mut opts)));
+        drop(opts);
+
+        assert_eq!(calls, vec![(None, 0, 1), (Some("foo".into()), 1, 1)]);
     }
 
     #[test]
